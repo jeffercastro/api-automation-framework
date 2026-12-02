@@ -4,6 +4,15 @@ import path from 'path';
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+const authHeaders: Record<string, string> = {};
+if (process.env.API_AUTH_TOKEN) {
+  authHeaders['Authorization'] = `Bearer ${process.env.API_AUTH_TOKEN}`;
+}
+if (process.env.API_KEY) {
+  const keyHeader = process.env.API_KEY_HEADER || 'X-API-Key';
+  authHeaders[keyHeader] = process.env.API_KEY;
+}
+
 export default defineConfig({
   testDir: './tests',
   testIgnore: process.argv.some((arg) => arg.includes('generated')) ? [] : ['**/generated/**'],
@@ -19,6 +28,7 @@ export default defineConfig({
     extraHTTPHeaders: {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      ...authHeaders,
     },
   },
 });

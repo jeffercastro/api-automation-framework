@@ -1,4 +1,5 @@
 node_modules/
 playwright-report/
+perf-report/
 test-results/
 .env

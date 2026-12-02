@@ -11,6 +11,7 @@ test.describe('Default API — Performance & Latency Benchmarks', () => {
     const client = new DefaultClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /health',
+      slaMs: 2500,
       executeRequest: () => client.healthHealthGet(),
     });
 
@@ -23,6 +24,7 @@ test.describe('Default API — Performance & Latency Benchmarks', () => {
     const client = new DefaultClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /',
+      slaMs: 2500,
       executeRequest: () => client.rootGet(),
     });
 
@@ -35,6 +37,7 @@ test.describe('Default API — Performance & Latency Benchmarks', () => {
     const client = new DefaultClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /dashboard',
+      slaMs: 2500,
       executeRequest: () => client.dashboardDashboardGet(),
     });
 

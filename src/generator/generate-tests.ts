@@ -160,7 +160,20 @@ function parseOpenAPI(spec: OpenAPISpec): Record<string, ParsedOperation[]> {
 
 // ─── Code Generators ──────────────────────────────────────────────────────────
 
-function generateClientCode(tag: string, operations: ParsedOperation[]): string {
+function buildAuthHeadersCode(authMode: string): string {
+  if (authMode === 'bearer') {
+    return `process.env.API_AUTH_TOKEN ? { Authorization: \`Bearer \${process.env.API_AUTH_TOKEN}\` } : {}`;
+  }
+  if (authMode === 'apikey') {
+    return `process.env.API_KEY ? { [process.env.API_KEY_HEADER || 'X-API-Key']: process.env.API_KEY } : {}`;
+  }
+  return `{
+      ...(process.env.API_AUTH_TOKEN ? { Authorization: \`Bearer \${process.env.API_AUTH_TOKEN}\` } : {}),
+      ...(process.env.API_KEY ? { [process.env.API_KEY_HEADER || 'X-API-Key']: process.env.API_KEY } : {}),
+    }`;
+}
+
+function generateClientCode(tag: string, operations: ParsedOperation[], authMode = 'none'): string {
   const className = `${toPascalCase(tag)}Client`;
 
   const methodsCode = operations.map((op) => {
@@ -177,6 +190,7 @@ function generateClientCode(tag: string, operations: ParsedOperation[]): string 
     if (op.queryParams.length > 0 || op.method === 'get') {
       argsList.push('queryParams?: Record<string, any>');
     }
+    argsList.push('extraHeaders?: Record<string, string>');
 
     // Build URL template
     let urlExpr = op.path;
@@ -191,17 +205,22 @@ function generateClientCode(tag: string, operations: ParsedOperation[]): string 
     if (op.queryParams.length > 0 || op.method === 'get') {
       optionsLines.push('      params: queryParams,');
     }
+    optionsLines.push('      headers: { ...this.defaultHeaders, ...extraHeaders },');
 
-    const optionsStr = optionsLines.length > 0 ? `{\n${optionsLines.join('\n')}\n    }` : '';
+    const optionsStr = `{\n${optionsLines.join('\n')}\n    }`;
 
     return `  /**
    * ${op.summary}
    * [${op.method.toUpperCase()}] ${op.path}
    */
   async ${fnName}(${argsList.join(', ')}): Promise<APIResponse> {
-    return this.request.${op.method}(\`${urlExpr}\`${optionsStr ? ', ' + optionsStr : ''});
+    return this.request.${op.method}(\`${urlExpr}\`, ${optionsStr});
   }`;
   }).join('\n\n');
+
+  const authInit = authMode !== 'none'
+    ? `    const envAuth: Record<string, string> = ${buildAuthHeadersCode(authMode)};\n    this.defaultHeaders = { ...envAuth, ...defaultHeaders };`
+    : `    this.defaultHeaders = { ...defaultHeaders };`;
 
   return `/**
  * AUTO-GENERATED API CLIENT
@@ -210,7 +229,11 @@ function generateClientCode(tag: string, operations: ParsedOperation[]): string 
 import { APIRequestContext, APIResponse } from '@playwright/test';
 
 export class ${className} {
-  constructor(private request: APIRequestContext) {}
+  private defaultHeaders: Record<string, string>;
+
+  constructor(private request: APIRequestContext, defaultHeaders: Record<string, string> = {}) {
+${authInit}
+  }
 
 ${methodsCode}
 }
@@ -538,6 +561,7 @@ function generatePerfTestSpecCode(tag: string, operations: ParsedOperation[], sp
     const client = new ${className}(request);
     const metrics = await runLoadBenchmark({
       label: '${op.method.toUpperCase()} ${op.path}',
+      slaMs: ${p95Limit},
       executeRequest: () => client.${fnName}(${args.join(', ')}),
     });
 
@@ -573,6 +597,7 @@ async function main() {
   let specUrl = '';
   const includeNegative = args.includes('--negative');
   const includePerf = args.includes('--perf');
+  let authMode = 'none';
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--file' && args[i + 1]) {
@@ -580,6 +605,10 @@ async function main() {
     }
     if (args[i] === '--url' && args[i + 1]) {
       specUrl = args[i + 1];
+    }
+    if (args[i] === '--auth') {
+      const next = args[i + 1];
+      authMode = next && !next.startsWith('--') ? next.toLowerCase() : 'auto';
     }
   }
 
@@ -633,7 +662,7 @@ async function main() {
     const kebabTag = toKebabCase(tag);
 
     // 1. Generate Client
-    const clientCode = generateClientCode(tag, ops);
+    const clientCode = generateClientCode(tag, ops, authMode);
     const clientPath = path.join(apiDir, `${kebabTag}.client.ts`);
     fs.writeFileSync(clientPath, clientCode, 'utf-8');
 

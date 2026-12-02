@@ -11,6 +11,7 @@ test.describe('Assets API — Performance & Latency Benchmarks', () => {
     const client = new AssetsClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /api/v1/assets/',
+      slaMs: 2500,
       executeRequest: () => client.listAssets(),
     });
 
@@ -23,6 +24,7 @@ test.describe('Assets API — Performance & Latency Benchmarks', () => {
     const client = new AssetsClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /api/v1/assets/summary',
+      slaMs: 2500,
       executeRequest: () => client.assetSummary(),
     });
 
@@ -35,6 +37,7 @@ test.describe('Assets API — Performance & Latency Benchmarks', () => {
     const client = new AssetsClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /api/v1/assets/{ticker}/prices',
+      slaMs: 2500,
       executeRequest: () => client.getPrices('SPY'),
     });
 
@@ -47,6 +50,7 @@ test.describe('Assets API — Performance & Latency Benchmarks', () => {
     const client = new AssetsClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /api/v1/assets/{ticker}/returns',
+      slaMs: 2500,
       executeRequest: () => client.getReturns('SPY'),
     });
 
@@ -59,6 +63,7 @@ test.describe('Assets API — Performance & Latency Benchmarks', () => {
     const client = new AssetsClient(request);
     const metrics = await runLoadBenchmark({
       label: 'GET /api/v1/assets/macro/{series_name}',
+      slaMs: 2500,
       executeRequest: () => client.getMacro('cpi_inflation'),
     });
 

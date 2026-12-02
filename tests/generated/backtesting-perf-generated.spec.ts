@@ -11,6 +11,7 @@ test.describe('Backtesting API — Performance & Latency Benchmarks', () => {
     const client = new BacktestingClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/backtest/buy-and-hold',
+      slaMs: 2500,
       executeRequest: () => client.runBuyAndHold({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_capital":10000,"annual_fee_bps":10,"include_timeseries":true}),
     });
 
@@ -23,6 +24,7 @@ test.describe('Backtesting API — Performance & Latency Benchmarks', () => {
     const client = new BacktestingClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/backtest/dca',
+      slaMs: 2500,
       executeRequest: () => client.runDca({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_capital":10000,"annual_fee_bps":10,"include_timeseries":true,"periodic_investment":500,"frequency":"monthly"}),
     });
 
@@ -35,6 +37,7 @@ test.describe('Backtesting API — Performance & Latency Benchmarks', () => {
     const client = new BacktestingClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/backtest/all-weather',
+      slaMs: 2500,
       executeRequest: () => client.runAllWeather({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_capital":10000,"annual_fee_bps":10,"include_timeseries":true,"rebalance_frequency":"quarterly"}),
     });
 
@@ -47,6 +50,7 @@ test.describe('Backtesting API — Performance & Latency Benchmarks', () => {
     const client = new BacktestingClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/backtest/momentum',
+      slaMs: 2500,
       executeRequest: () => client.runMomentum({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_capital":10000,"annual_fee_bps":10,"include_timeseries":true,"ticker":"SPY","fast_sma":50,"slow_sma":200,"cash_ticker":"BND"}),
     });
 
@@ -59,6 +63,7 @@ test.describe('Backtesting API — Performance & Latency Benchmarks', () => {
     const client = new BacktestingClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/backtest/optimize',
+      slaMs: 10000,
       executeRequest: () => client.optimizePortfolio({"tickers":["SPY","QQQ","BND","GLD","TLT"],"start_date":"2015-01-01","n_frontier_points":50,"n_random_portfolios":2000}),
     });
 
@@ -71,6 +76,7 @@ test.describe('Backtesting API — Performance & Latency Benchmarks', () => {
     const client = new BacktestingClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/backtest/compare',
+      slaMs: 2500,
       executeRequest: () => client.compareAllStrategies({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_capital":10000,"annual_fee_bps":10,"include_timeseries":true,"periodic_investment":500,"frequency":"monthly"}),
     });
 

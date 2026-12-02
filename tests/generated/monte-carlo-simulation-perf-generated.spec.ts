@@ -11,6 +11,7 @@ test.describe('MonteCarloSimulation API — Performance & Latency Benchmarks', (
     const client = new MonteCarloSimulationClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/simulation/monte-carlo',
+      slaMs: 10000,
       executeRequest: () => client.runMonteCarlo({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_value":10000,"horizon_years":10,"monthly_contribution":0,"n_paths":5000,"inflation_rate":0.035,"random_seed":42,"include_cone":true,"cone_points":200,"include_full_paths":false}),
     });
 
@@ -23,6 +24,7 @@ test.describe('MonteCarloSimulation API — Performance & Latency Benchmarks', (
     const client = new MonteCarloSimulationClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/simulation/sensitivity',
+      slaMs: 2500,
       executeRequest: () => client.runSensitivity({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_value":10000,"monthly_contribution":500,"horizon_years":20,"n_paths":2000}),
     });
 
@@ -35,6 +37,7 @@ test.describe('MonteCarloSimulation API — Performance & Latency Benchmarks', (
     const client = new MonteCarloSimulationClient(request);
     const metrics = await runLoadBenchmark({
       label: 'POST /api/v1/simulation/probability',
+      slaMs: 2500,
       executeRequest: () => client.probabilityAnalysis({"tickers":["SPY","BND","GLD"],"start_date":"2015-01-01","initial_value":10000,"monthly_contribution":500,"horizon_years":20,"target_values":[50000,100000,250000,500000,1000000],"n_paths":5000}),
     });
 
