@@ -30,11 +30,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Run Generator & Diff Unit Tests
+        run: npm run test:unit
 
       - name: Run Playwright Tests
         run: npx playwright test

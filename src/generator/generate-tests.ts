@@ -14,6 +14,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { diffOpenAPISpecs } from './openapi-diff.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -88,7 +89,7 @@ function resolveRef(ref: string, spec: OpenAPISpec): any {
 
 // ─── Core Parser ──────────────────────────────────────────────────────────────
 
-function parseOpenAPI(spec: OpenAPISpec): Record<string, ParsedOperation[]> {
+export function parseOpenAPI(spec: OpenAPISpec): Record<string, ParsedOperation[]> {
   const operationsByTag: Record<string, ParsedOperation[]> = {};
 
   for (const [pathStr, pathItem] of Object.entries(spec.paths)) {
@@ -259,7 +260,7 @@ ${schemasExport.join('\n\n')}
 `;
 }
 
-function generateTestSpecCode(tag: string, operations: ParsedOperation[]): string {
+function generateTestSpecCode(tag: string, operations: ParsedOperation[], spec: OpenAPISpec): string {
   const className = `${toPascalCase(tag)}Client`;
   const clientFileName = `${toKebabCase(tag)}.client`;
   const schemaFileName = `${toKebabCase(tag)}.schema`;
@@ -273,16 +274,12 @@ function generateTestSpecCode(tag: string, operations: ParsedOperation[]): strin
     const schemaName = `${fnName}ResponseSchema`;
 
     // Smart defaults for path/body params
-    const dummyArgs: string[] = [];
-    for (const p of op.pathParams) {
-      if (p.toLowerCase().includes('series_name') || p.toLowerCase().includes('series')) dummyArgs.push("'cpi_inflation'");
-      else if (p.toLowerCase().includes('ticker')) dummyArgs.push("'SPY'");
-      else if (p.toLowerCase().includes('id')) dummyArgs.push('1');
-      else dummyArgs.push(`'test_${p}'`);
-    }
+    const dummyArgs: string[] = op.pathParams.map(defaultPathArg);
     if (['post', 'put', 'patch'].includes(op.method)) {
       if (op.path.includes('ingest')) {
         dummyArgs.push("{ tickers: ['SPY'], start_date: '2023-01-01' }");
+      } else if (op.requestBodySchema) {
+        dummyArgs.push(JSON.stringify(buildBaselinePayload(op.requestBodySchema, spec)));
       } else {
         dummyArgs.push('{}');
       }
@@ -344,7 +341,7 @@ function defaultPathArg(paramName: string): string {
   return `'test_${paramName}'`;
 }
 
-function buildBaselinePayload(schema: any, spec: OpenAPISpec, depth = 0): Record<string, any> {
+export function buildBaselinePayload(schema: any, spec: OpenAPISpec, depth = 0): Record<string, any> {
   if (!schema || typeof schema !== 'object' || depth > 3) return {};
   const resolved = schema.$ref ? resolveRef(schema.$ref, spec) : schema;
   const props = resolved.properties || {};
@@ -383,7 +380,7 @@ interface NegativeCase {
   strictClientError: boolean;
 }
 
-function generateNegativeMutations(op: ParsedOperation, spec: OpenAPISpec): NegativeCase[] {
+export function generateNegativeMutations(op: ParsedOperation, spec: OpenAPISpec): NegativeCase[] {
   const cases: NegativeCase[] = [];
   const validPathArgs = op.pathParams.map(defaultPathArg);
 
@@ -597,7 +594,9 @@ async function main() {
   let specUrl = '';
   const includeNegative = args.includes('--negative');
   const includePerf = args.includes('--perf');
+  const failOnBreaking = args.includes('--fail-on-breaking');
   let authMode = 'none';
+  let diffPath = '';
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--file' && args[i + 1]) {
@@ -605,6 +604,9 @@ async function main() {
     }
     if (args[i] === '--url' && args[i + 1]) {
       specUrl = args[i + 1];
+    }
+    if (args[i] === '--diff' && args[i + 1]) {
+      diffPath = path.resolve(process.cwd(), args[i + 1]);
     }
     if (args[i] === '--auth') {
       const next = args[i + 1];
@@ -631,6 +633,24 @@ async function main() {
   }
 
   const spec: OpenAPISpec = JSON.parse(rawContent);
+
+  if (diffPath) {
+    if (!fs.existsSync(diffPath)) {
+      console.error(`Error: Baseline spec for --diff not found at ${diffPath}`);
+      process.exit(1);
+    }
+    const oldSpec = JSON.parse(fs.readFileSync(diffPath, 'utf-8'));
+    const diff = diffOpenAPISpecs(oldSpec, spec);
+    console.log('\n[DIFF] OpenAPI Contract Comparison:');
+    console.log(`  • Breaking Changes:     ${diff.breaking.length}`);
+    diff.breaking.forEach((b) => console.log(`    ✖ [BREAKING] ${b}`));
+    console.log(`  • Non-Breaking Changes: ${diff.nonBreaking.length}`);
+    diff.nonBreaking.forEach((n) => console.log(`    ✓ [ADDED]    ${n}`));
+    if (failOnBreaking && diff.hasBreakingChanges) {
+      console.error('\n[DIFF] Aborting: Breaking OpenAPI contract changes detected.');
+      process.exit(2);
+    }
+  }
 
   const title = spec.info?.title || 'API';
   const version = spec.info?.version || '1.0';
@@ -672,7 +692,7 @@ async function main() {
     fs.writeFileSync(schemaPath, schemaCode, 'utf-8');
 
     // 3. Generate Positive Contract Test Spec
-    const testCode = generateTestSpecCode(tag, ops);
+    const testCode = generateTestSpecCode(tag, ops, spec);
     const testPath = path.join(testsDir, `${kebabTag}-generated.spec.ts`);
     fs.writeFileSync(testPath, testCode, 'utf-8');
 
@@ -713,7 +733,13 @@ async function main() {
   console.log('============================================================\n');
 }
 
-main().catch((err) => {
-  console.error('Fatal Generator Error:', err);
-  process.exit(1);
-});
+const isMainModule =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isMainModule) {
+  main().catch((err) => {
+    console.error('Fatal Generator Error:', err);
+    process.exit(1);
+  });
+}

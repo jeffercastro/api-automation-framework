@@ -50,12 +50,18 @@ api-automation-framework/
 │   ├── data/
 │   │   └── booking.data.ts      # Dynamic payload generators
 │   ├── generator/
-│   │   └── generate-tests.ts    # Autonomous OpenAPI/Swagger test generator
+│   │   ├── generate-tests.ts    # Autonomous OpenAPI/Swagger test generator
+│   │   └── openapi-diff.ts      # Breaking-change detector between OpenAPI specs
 │   ├── schemas/
 │   │   └── booking.schema.ts    # JSON Schemas for contract testing
 │   └── utils/
 │       └── perf-runner.ts       # Concurrent load & latency benchmark runner (P50/P95/P99, RPS)
+├── examples/
+│   └── demo-app/
+│       └── server.ts            # Local Auth & Tasks Demo API for end-to-end QA testing
 ├── tests/
+│   ├── unit/
+│   │   └── generator.test.ts    # Native Node unit tests for parser, fuzzing & diff
 │   ├── booking-contract.spec.ts # Contract and SLA response tests
 │   ├── booking-crud.spec.ts     # End-to-end chained lifecycle tests
 │   ├── booking-negative.spec.ts # Error handling, 403, 404 & boundary tests
@@ -127,9 +133,14 @@ npm run generate:perf -- --file openapi-sample.json
 # Or generate from a live endpoint with negative tests, benchmarks, and auth support
 npm run generate:api -- --url http://127.0.0.1:8000/openapi.json --negative --perf --auth auto
 
-# Execute the newly generated test suites or performance benchmarks
-npm run test:generated
-npm run test:perf
+# Run native unit tests for generator, fuzzing, and OpenAPI diff
+npm run test:unit
+
+# Start the built-in Demo Auth & Tasks API (http://127.0.0.1:4000)
+npm run demo:server
+
+# Detect breaking contract changes against a baseline OpenAPI spec
+npm run generate:api -- --file openapi-sample.json --diff baseline-openapi.json --fail-on-breaking
 ```
 
 > **Windows Quick Launch:** You can also double-click `run-generator.bat` to generate test suites from `openapi-sample.json` or `test-generated.bat` to run them immediately.

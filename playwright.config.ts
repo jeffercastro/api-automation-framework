@@ -15,7 +15,9 @@ if (process.env.API_KEY) {
 
 export default defineConfig({
   testDir: './tests',
-  testIgnore: process.argv.some((arg) => arg.includes('generated')) ? [] : ['**/generated/**'],
+  testIgnore: process.argv.some((arg) => arg.includes('generated'))
+    ? ['**/unit/**']
+    : ['**/generated/**', '**/unit/**'],
   timeout: 30000,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
