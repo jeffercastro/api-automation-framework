@@ -10,6 +10,8 @@
     "test:perf": "playwright test tests/generated --workers=1 --grep \"Load & Latency Benchmark\"",
     "test:report": "playwright show-report",
     "demo:server": "node --experimental-strip-types examples/demo-app/server.ts",
+    "test:demo-ui": "playwright test --config=examples/demo-app/playwright.demo.config.ts",
+    "test:demo-ui:fail": "node -e \"process.exitCode=0\" && set DEMO_SIMULATE_FAIL=1&& npx playwright test --config=examples/demo-app/playwright.demo.config.ts",
     "generate:api": "node --experimental-strip-types src/generator/generate-tests.ts",
     "generate:negative": "node --experimental-strip-types src/generator/generate-tests.ts --negative",
     "generate:perf": "node --experimental-strip-types src/generator/generate-tests.ts --perf"

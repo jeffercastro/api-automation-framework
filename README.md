@@ -58,7 +58,9 @@ api-automation-framework/
 │       └── perf-runner.ts       # Concurrent load & latency benchmark runner (P50/P95/P99, RPS)
 ├── examples/
 │   └── demo-app/
-│       └── server.ts            # Local Auth & Tasks Demo API for end-to-end QA testing
+│       ├── server.ts            # Local Auth & Tasks Demo API + Login UI (/login, /app)
+│       ├── login-e2e.spec.ts    # Login UI E2E suite with step screenshots & error modal report
+│       └── playwright.demo.config.ts
 ├── tests/
 │   ├── unit/
 │   │   └── generator.test.ts    # Native Node unit tests for parser, fuzzing & diff
@@ -138,6 +140,9 @@ npm run test:unit
 
 # Start the built-in Demo Auth & Tasks API (http://127.0.0.1:4000)
 npm run demo:server
+
+# Run automated Login UI E2E tests (step screenshots + in-page modal QA report)
+npm run test:demo-ui
 
 # Detect breaking contract changes against a baseline OpenAPI spec
 npm run generate:api -- --file openapi-sample.json --diff baseline-openapi.json --fail-on-breaking
